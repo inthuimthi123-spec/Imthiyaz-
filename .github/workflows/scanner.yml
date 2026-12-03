@@ -1,0 +1,44 @@
+name: gold-bot
+on:
+  schedule:
+    - cron: "*/30 * * * *"     # backup: har 30 min check
+  workflow_dispatch:            # manual / cron-job.org se start
+permissions:
+  contents: write               # gold_state.json save karne ke liye
+  actions: write                # khud restart karne ke liye
+concurrency:
+  group: gold-bot               # ek time pe sirf ek run
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests matplotlib pillow
+      - name: Run bot
+        run: python gold_bot.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          BOT_NAME: ${{ secrets.BOT_NAME }}
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "gold-bot"
+          git config user.email "gold-bot@users.noreply.github.com"
+          git add gold_state.json || true
+          git commit -m "state" || true
+          git pull --rebase || true
+          git push || true
+      - name: Restart
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scanner.yml --ref main --repo ${{ github.repository }}
