@@ -27,7 +27,7 @@ INTERVAL = "1h"
 
 FAST, SLOW, TREND = 9, 21, 200
 REQUIRE_200_FILTER = True      # buy only above EMA200, sell only below
-MAX_ALERT_AGE_MIN = 20         # skip if the closed candle is older than this (no late/backlog alerts)
+MAX_ALERT_AGE_MIN = 1         # skip if the closed candle is older than this (no late/backlog alerts)
 
 RISK_USD = 50
 ATR_LEN = 14
